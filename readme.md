@@ -2,11 +2,14 @@
 IM NOT RESPONSIABLE FOR YOUR ACTIONS
 
 # Abricothe C2 
-It is for windows only
-AsyncRAT based modules
-Pure C client 
-70KB output
-Contains:
+- It is for windows only
+
+- AsyncRAT based modules
+
+- Pure C client
+
+- 70KB output
+```Contains:
 ScreenView and control
 Keylogger 
 Chat
@@ -16,6 +19,7 @@ File manager
 Process Explorer
 AutoTasks
 Builder: Anti-Kill, startup , registry , schtasks , Assembly info , icon selector
+```
 
 
 
