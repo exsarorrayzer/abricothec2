@@ -1,0 +1,26 @@
+{
+  "bind": "127.0.0.1",
+  "panel_port": 8080,
+  "c2_port": 7777,
+  "external_ip": "",
+  "builder": {
+    "ip": "127.0.0.1",
+    "port": 7777,
+    "raw_url": "",
+    "app_name": "SecurityHealthService",
+    "assembly": {
+      "product": "Windows Security Health",
+      "description": "Security Health Service",
+      "company": "Microsoft Corporation",
+      "copyright": "Copyright (c) Microsoft Corporation",
+      "file_version": "1.0.0.0",
+      "product_version": "1.0.0.0",
+      "output": "client"
+    },
+    "options": {
+      "antikill": false,
+      "registry": false,
+      "schtasks": false
+    }
+  }
+}
