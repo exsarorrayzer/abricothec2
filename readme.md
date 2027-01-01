@@ -20,6 +20,11 @@ Process Explorer
 AutoTasks
 Builder: Anti-Kill, startup , registry , schtasks , Assembly info , icon selector
 ```
+<img width="1872" height="934" alt="resim" src="https://github.com/user-attachments/assets/bd8dcb33-127f-4bb8-a383-31b76f021393" />
+<img width="1653" height="509" alt="resim" src="https://github.com/user-attachments/assets/6e870acf-5e51-4226-861d-95eb6b4ab21e" />
+<img width="944" height="817" alt="resim" src="https://github.com/user-attachments/assets/43468a3e-5685-48b4-a1a0-1c5c43cbcc5f" />
+<img width="1650" height="614" alt="resim" src="https://github.com/user-attachments/assets/b2279742-82c2-4ce5-ac06-1e31c2178d98" />
+
 
 
 
